@@ -58,3 +58,38 @@ To connect the real API:
 
 The real backend must implement `GET /api/orders`, `POST /api/orders`, and
 `PATCH /api/orders/:id`. No mock fallback occurs when real API mode is selected.
+
+## Database setup
+
+The Phase 2 database layer uses SQLite with Prisma ORM 7 and the
+`@prisma/adapter-better-sqlite3` driver adapter.
+
+From the repository root:
+
+```bash
+cd backend
+cp .env.example .env  # create this file if it does not already exist
+npm install
+export PATH="$HOME/.nvm/versions/node/v24.24.0/bin:$PATH"
+npx prisma validate
+npx prisma generate
+npx prisma migrate deploy
+npm run db:seed
+npm run db:studio
+```
+
+The development database URL is:
+
+```dotenv
+DATABASE_URL="file:./dev.db"
+```
+
+Database commands:
+
+- `npx prisma migrate status` - inspect migration state.
+- `npx prisma migrate deploy` - apply pending migrations.
+- `npm run db:seed` - idempotently seed six production orders.
+- `npm run db:studio` - open Prisma Studio.
+
+Backend REST API routes are not implemented yet. This section covers the database
+foundation only.

@@ -38,3 +38,23 @@ the SuDu AI Full Stack Developer pre-interview assignment.
 - [ ] Backend Testing
 - [ ] Frontend-Backend Integration
 - [ ] Documentation
+
+## Frontend development
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend is in mock mode by default, so it runs without a backend. Mock data is
+implemented separately in `frontend/src/services/mockOrderService.js`.
+
+To connect the real API:
+
+1. Copy `frontend/.env.example` to `frontend/.env`.
+2. Set `VITE_API_BASE_URL` to the backend API base URL.
+3. Set `VITE_USE_MOCK_DATA=false`.
+
+The real backend must implement `GET /api/orders`, `POST /api/orders`, and
+`PATCH /api/orders/:id`. No mock fallback occurs when real API mode is selected.

@@ -1,0 +1,23 @@
+.fade-enter-active,
+.fade-leave-active,
+.modal-enter-active,
+.modal-leave-active,
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.fade-enter-from,
+.fade-leave-to { opacity: 0; }
+.modal-enter-from,
+.modal-leave-to { opacity: 0; }
+.modal-enter-from .modal-panel,
+.modal-leave-to .modal-panel { transform: translateY(12px) scale(0.985); }
+.toast-enter-from,
+.toast-leave-to { opacity: 0; transform: translateY(10px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

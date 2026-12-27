@@ -1,5 +1,13 @@
 <script setup>
-defineProps({ label:String, value:Number, icon:Object, tone:String })
+defineProps({
+  label: String,
+  value: Number,
+  icon: {
+    type: Function,
+    required: true,
+  },
+  tone: String,
+})
 </script>
 
 <template>

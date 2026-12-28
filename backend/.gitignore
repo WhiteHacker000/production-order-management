@@ -7,6 +7,10 @@ node_modules
 *.db
 *.sqlite
 *.sqlite3
+/test.db
+/test.db-journal
+/test.db-wal
+/test.db-shm
 
 /src/generated/prisma
 

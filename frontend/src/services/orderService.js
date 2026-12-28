@@ -19,7 +19,7 @@ const realOrderService = {
   },
   async updateOrderStatus(id, status) {
     const { data } = await api.patch(`/orders/${encodeURIComponent(id)}`, { status })
-    return data
+    return data.order
   },
 }
 

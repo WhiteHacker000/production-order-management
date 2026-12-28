@@ -60,7 +60,7 @@ record a completion timestamp.
 - `frontend/` - Vue application, views, components, router, store, and API client.
 - `backend/` - Express REST API, Prisma schema, migrations, seed, and tests.
 - `docs/` - Architecture, technology rationale, and historical implementation
-  documentation.
+  documentation, including the [AI usage log](docs/AI_USAGE_LOG.md).
 
 ## Development Status
 
@@ -149,3 +149,4 @@ npm run build
 - [Database architecture](docs/DATABASE_ARCHITECTURE.md)
 - [Technology and design rationale](docs/TECH_STACK_AND_DESIGN_RATIONALE.md)
 - [Phase 2 database implementation report](docs/PHASE_2_IMPLEMENTATION_REPORT.md)
+- [AI usage log](docs/AI_USAGE_LOG.md)

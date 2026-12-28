@@ -68,9 +68,9 @@ CHECK ("quantity" > 0)
 ```
 
 This is database-level protection. Prisma, raw SQL, seed scripts, and API code
-all pass through this constraint. API-level validation remains a separate
-presentation and request-safety concern for Phase 3; it should validate types,
-required fields, dates, and user-friendly error responses before database writes.
+all pass through this constraint. API-level validation remains in the Express
+request layer and should continue to be exercised independently of database
+constraints.
 
 ## Migration Strategy
 
@@ -87,10 +87,23 @@ Migrations should be reviewed and tested against a copy of production data.
 
 ## Seeding
 
-`backend/prisma/seed.js` contains seed data only. It uses
+`backend/prisma/seed.js` combines the six original production orders with 94
+deterministic records from `backend/prisma/data/production-orders.js`. It uses
 `productionOrder.upsert()` with `orderId` as the unique key, then disconnects
-Prisma. Re-running the seed updates the six known orders rather than creating
-duplicates.
+Prisma. Re-running the seed updates these 100 known demo records rather than
+creating duplicates. It does not reset the database or delete orders outside
+the seed; additional records already in the database remain untouched. Existing
+demo IDs are upserted to the field values in the seed, so status changes made to
+those demo records are restored when the seed is run.
+
+All 100 seeded records have explicit `createdAt` timestamps. The 94 generated
+records use a fixed UTC anchor of **December 28, 2026** so product names,
+quantities, statuses, due dates, and creation timestamps are repeatable. The
+six original order IDs also have fixed creation timestamps. This fixed demo
+timeline does not move as calendar time advances: orders that are upcoming on
+the anchor date may later be overdue. Overdue is not a stored status; it is
+calculated at runtime from `dueDate` being before the current local date and
+`status` not being `COMPLETED`.
 
 Run:
 
@@ -124,7 +137,7 @@ be added.
 
 - SQLite is a single-file local database.
 - No authentication or authorization is implemented.
-- Status values are database strings; Phase 3 should add explicit API validation.
+- Status values are database strings; the API validates supported status values.
 - Database availability, replication, backups, and encryption at rest are not
   provisioned.
 - The native `better-sqlite3` addon must be built for the active Node.js ABI.

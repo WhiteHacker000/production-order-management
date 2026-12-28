@@ -1,15 +1,20 @@
-# Production Order Management System
+# SuDu AI Production Order Management
 
-A production order management dashboard developed as part of
-the SuDu AI Full Stack Developer pre-interview assignment.
+A production order management application developed as part of the SuDu AI
+Full Stack Developer pre-interview assignment. It provides operational
+monitoring, production-order management, data-derived analytics, and browser-
+persistent application preferences.
 
 ## Technology Stack
 
 ### Frontend
 - Vue 3
 - Vite
+- Vue Router
 - Pinia
 - Axios
+- Lucide Vue Next
+- Plain CSS
 
 ### Backend
 - Node.js
@@ -18,78 +23,129 @@ the SuDu AI Full Stack Developer pre-interview assignment.
 
 ### Database
 - SQLite
+- Prisma Better SQLite3 adapter
 
 ### Testing
 - Jest
 - Supertest
 
+## Features
+
+- **Overview** (`/overview`): order KPIs, overdue count, recent order activity,
+  upcoming deadlines, and production status distribution.
+- **Production Orders** (`/orders`): search, status filtering, due-date sorting,
+  pagination, order details, creation, and backend-enforced forward status
+  transitions (`PENDING` → `IN_PROGRESS` → `COMPLETED`).
+- **Analytics** (`/analytics`): order status, creation-month trends, active
+  workload, product distribution, and overdue analysis based on API records.
+- **Settings** (`/settings`): browser-persisted landing-page, table-density,
+  and in-app notification enable/duration preferences. Notifications cover
+  order creation, status changes, validation, request failures, and partial
+  success; they are in-app messages, not browser push notifications.
+- Responsive navigation and shared Pinia-backed order data.
+- A deterministic demo seed with 100 known order IDs (the six original orders
+  and 94 additional records); existing non-seed orders are not deleted.
+
+Seed dates use a fixed UTC anchor of December 28, 2026, including explicit
+creation timestamps for all 100 demo orders. The data stays deterministic when
+reseeded; overdue status is calculated against the current local date, so the
+demo's overdue and upcoming counts change as calendar time advances.
+
+The application does not implement authentication. Completion timing and
+on-time completion metrics are not reported because the database does not
+record a completion timestamp.
+
 ## Project Structure
 
-- frontend/ - Vue.js application
-- backend/ - Express.js REST API
-- docs/ - Architecture and technical documentation
+- `frontend/` - Vue application, views, components, router, store, and API client.
+- `backend/` - Express REST API, Prisma schema, migrations, seed, and tests.
+- `docs/` - Architecture, technology rationale, and historical implementation
+  documentation.
 
 ## Development Status
 
-- [x] Repository Setup
-- [ ] Frontend Development
-- [ ] Database Integration
-- [ ] Backend Development
-- [ ] Backend Testing
-- [ ] Frontend-Backend Integration
-- [ ] Documentation
+The frontend, Express API, Prisma/SQLite persistence, API integration tests,
+deterministic seed dataset, and four routed application pages are implemented.
 
-## Frontend development
+## Run Locally
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Use Node.js 24.24.0 for backend commands because the SQLite native adapter must
+match the active Node ABI.
 
-The frontend is in mock mode by default, so it runs without a backend. Mock data is
-implemented separately in `frontend/src/services/mockOrderService.js`.
-
-To connect the real API:
-
-1. Copy `frontend/.env.example` to `frontend/.env`.
-2. Set `VITE_API_BASE_URL` to the backend API base URL.
-3. Set `VITE_USE_MOCK_DATA=false`.
-
-The real backend must implement `GET /api/orders`, `POST /api/orders`, and
-`PATCH /api/orders/:id`. No mock fallback occurs when real API mode is selected.
-
-## Database setup
-
-The Phase 2 database layer uses SQLite with Prisma ORM 7 and the
-`@prisma/adapter-better-sqlite3` driver adapter.
-
-From the repository root:
+### Backend
 
 ```bash
 cd backend
-cp .env.example .env  # create this file if it does not already exist
-npm install
+cp .env.example .env  # only if backend/.env does not already exist
+```
+
+Set `PORT=5001` in `backend/.env` to match the Vite development proxy. Preserve
+the database URL:
+
+```dotenv
+DATABASE_URL="file:./dev.db"
+PORT=5001
+```
+
+Then run:
+
+```bash
 export PATH="$HOME/.nvm/versions/node/v24.24.0/bin:$PATH"
+npm install
 npx prisma validate
 npx prisma generate
 npx prisma migrate deploy
 npm run db:seed
+npm run dev
+```
+
+The seed upserts its 100 known demo orders by `orderId`. It does not reset the
+database or delete additional records; existing records using a demo ID are
+updated to the values defined by the seed.
+
+### Frontend
+
+In another terminal:
+
+```bash
+cd frontend
+cp .env.example .env  # only if frontend/.env does not already exist
+```
+
+Set `VITE_USE_MOCK_DATA=false` in `frontend/.env`, then run:
+
+```bash
+npm install
+npm run dev
+```
+
+The frontend runs on port 5173 and proxies `/api` requests to
+`http://localhost:5001`. Mock mode is available by setting
+`VITE_USE_MOCK_DATA=true`.
+
+### Tests and Database Tools
+
+```bash
+cd backend
+npm test
+npx prisma migrate status
 npm run db:studio
 ```
 
-The development database URL is:
+The API integration tests use the isolated `backend/test.db`; they do not use
+the development database.
 
-```dotenv
-DATABASE_URL="file:./dev.db"
+Frontend logic tests use Node's built-in test runner and require no additional
+test dependency:
+
+```bash
+cd frontend
+npm test
+npm run build
 ```
 
-Database commands:
+## Architecture Documentation
 
-- `npx prisma migrate status` - inspect migration state.
-- `npx prisma migrate deploy` - apply pending migrations.
-- `npm run db:seed` - idempotently seed six production orders.
-- `npm run db:studio` - open Prisma Studio.
-
-Backend REST API routes are not implemented yet. This section covers the database
-foundation only.
+- [Database architecture](docs/DATABASE_ARCHITECTURE.md)
+- [Technology and design rationale](docs/TECH_STACK_AND_DESIGN_RATIONALE.md)
+- [Phase 2 database implementation report](docs/PHASE_2_IMPLEMENTATION_REPORT.md)

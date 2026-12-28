@@ -16,7 +16,13 @@ The dashboard is designed around operational efficiency. Production users should
 
 **Pinia** manages shared application state. Order data is used by multiple components, so a centralized store keeps those components synchronized and avoids excessive prop passing.
 
-**Axios** provides a reusable HTTP client with centralized configuration, interceptors, timeout handling, and consistent error handling. The native Fetch API could also work, but Axios gives us these conveniences with less repeated setup.
+**Vue Router 4** separates the operational overview, production-order workspace, analytics, and settings into independent destinations. A shared application shell retains navigation and Pinia state across route changes, while browser history and direct URLs remain available.
+
+**Axios** provides a reusable HTTP client with centralized base URL and JSON request configuration. The service layer keeps endpoint calls out of Vue components and passes API errors to the Pinia store for consistent user-facing handling. The current client does not add interceptors or a custom timeout.
+
+The custom visualizations use SVG and CSS rather than a charting package. The current analytics operate on a modest order dataset, so native shapes keep the bundle and dependency surface small while supporting the required status, trend, workload, product, and overdue views.
+
+Application preferences are stored in browser `localStorage` because the prototype has no user-preference API or authentication. The settings page persists display preferences, the in-app notification enable switch, and notification duration. A Pinia notification store centralizes success, error, warning, and informational messages raised by order actions; production-order records continue to flow through the backend service.
 
 ## 3. Backend Stack
 
@@ -45,12 +51,24 @@ SQLite is appropriate for the current scope. If the application grows into a mul
 We separated the frontend, backend, service layer, and database responsibilities to reduce coupling and make each part easier to maintain.
 
 - **Frontend:** Handles presentation, user interaction, and client-side state.
+- **Router and views:** Keep each application destination focused while sharing the persistent shell.
 - **Service layer:** Keeps API communication separate from UI components.
 - **Backend routes and controllers:** Receive HTTP requests and return responses.
 - **Business logic:** Applies application rules and coordinates operations.
 - **Prisma and database:** Handle persistence and data integrity.
 
 This separation means that changes to one layer are less likely to require changes throughout the application. It also gives us clearer boundaries for testing and leaves room to evolve individual parts as requirements change.
+
+## 7. Demo Data and Analytics
+
+The seed adds 94 deterministic synthetic orders to the six original demo
+identifiers. The records use the existing Prisma schema and are upserted by
+`orderId`; the seed does not reset the database or delete user-created records.
+Overview and analytics values are computed from API records rather than
+hardcoded. Overdue means a due date before the local current date while status
+is not `COMPLETED`. The API exposes the existing `createdAt` timestamp for
+creation trends; because the schema has no completion timestamp, the application
+does not claim to measure completion duration or on-time completion.
 
 ---
 

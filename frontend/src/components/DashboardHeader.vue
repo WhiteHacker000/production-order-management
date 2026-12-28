@@ -1,6 +1,11 @@
 <script setup>
 import { Menu, Plus } from 'lucide-vue-next'
 defineEmits(['create', 'menu'])
+defineProps({
+  title: { type:String, default:'Production Overview' },
+  subtitle: { type:String, default:'Monitor and manage manufacturing operations.' },
+  showCreateOrder: { type:Boolean, default:false },
+})
 
 const today = new Intl.DateTimeFormat('en-MY', { weekday:'short', day:'2-digit', month:'short', year:'numeric' }).format(new Date())
 </script>
@@ -11,13 +16,13 @@ const today = new Intl.DateTimeFormat('en-MY', { weekday:'short', day:'2-digit',
       <button class="menu-button" type="button" aria-label="Open navigation" @click="$emit('menu')"><Menu :size="20" /></button>
       <div>
         <p class="eyebrow">Operations</p>
-        <h1>Production Overview</h1>
-        <p class="subtitle">Monitor and manage manufacturing operations.</p>
+        <h1>{{ title }}</h1>
+        <p class="subtitle">{{ subtitle }}</p>
       </div>
     </div>
     <div class="header-actions">
       <time :datetime="new Date().toISOString().slice(0,10)">{{ today }}</time>
-      <button class="primary-button" type="button" @click="$emit('create')">
+      <button v-if="showCreateOrder" class="primary-button" type="button" @click="$emit('create')">
         <Plus :size="17" stroke-width="2" />
         Create Production Order
       </button>
@@ -26,7 +31,7 @@ const today = new Intl.DateTimeFormat('en-MY', { weekday:'short', day:'2-digit',
 </template>
 
 <style scoped>
-.dashboard-header { min-height:82px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+.dashboard-header { min-height:82px; display:flex; align-items:center; justify-content:space-between; gap:24px;padding:12px 16px;margin:0 0 10px;border:1px solid var(--glass-border);border-radius:var(--radius);background:var(--glass-surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.16); }
 .title-row { display:flex; align-items:center; gap:12px; }
 .menu-button { display:none; }
 .eyebrow { display:none; }
@@ -42,7 +47,7 @@ time { color:var(--text-secondary); font-size:12px; white-space:nowrap; }
 .primary-button:hover { background:#338d2e; border-color:var(--green-bright); }
 .primary-button:active { transform:translateY(1px); background:#267421; }
 @media (max-width:767px) {
-  .dashboard-header { align-items:flex-start; padding:4px 0 8px; }
+  .dashboard-header { align-items:flex-start; padding:10px 11px;margin-bottom:8px; }
   .menu-button { display:grid; width:38px;height:38px;place-items:center;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text); }
   .eyebrow { display:block; margin:0 0 4px;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em; }
   h1 { font-size:21px; }

@@ -2,16 +2,25 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { useOrderStore } from '../stores/orderStore.js'
+import { useNotificationStore } from '../stores/notificationStore.js'
+import { notifyOrderValidationFailure } from '../utils/orderNotificationEvents.js'
+import { contextualErrorA11yProps } from '../utils/notificationA11y.js'
+import { runValidatedSubmission } from '../utils/validatedSubmission.js'
+import { preferences } from '../composables/usePreferences.js'
 
 const emit = defineEmits(['close', 'created'])
 const store = useOrderStore()
+const notifications = useNotificationStore()
 const panel = ref(null)
 const productName = ref('')
 const quantity = ref('')
 const dueDate = ref('')
 const errors = ref({})
 const submitting = ref(false)
-const today = new Date().toISOString().slice(0, 10)
+let previousFocus
+let previousBodyOverflow = ''
+const now = new Date()
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 const valid = computed(() => productName.value.trim() && quantity.value && dueDate.value)
 
@@ -27,15 +36,23 @@ function validate() {
 }
 
 async function submit() {
-  if (!validate()) return
-  submitting.value = true
-  const success = await store.createOrder({
-    productName: productName.value.trim(),
-    quantity: Number(quantity.value),
-    dueDate: dueDate.value,
+  const result = await runValidatedSubmission({
+    validate,
+    onInvalid: () => notifyOrderValidationFailure(notifications, errors.value),
+    request: async () => {
+      submitting.value = true
+      try {
+        return await store.createOrder({
+          productName: productName.value.trim(),
+          quantity: Number(quantity.value),
+          dueDate: dueDate.value,
+        })
+      } finally {
+        submitting.value = false
+      }
+    },
   })
-  submitting.value = false
-  if (success) emit('created')
+  if (result.ok) emit('created', result)
 }
 
 function onKeydown(event) {
@@ -46,17 +63,20 @@ function onKeydown(event) {
   const first = focusable[0]
   const last = focusable.at(-1)
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-  else if (!event.shiftKey && document.activeElement === last) { event.prevent.preventDefault(); first.focus() }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
 }
 
 onMounted(() => {
+  previousFocus = document.activeElement
+  previousBodyOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   document.addEventListener('keydown', onKeydown)
   nextTick(() => panel.value?.querySelector('input')?.focus())
 })
 onBeforeUnmount(() => {
-  document.body.style.overflow = ''
+  document.body.style.overflow = previousBodyOverflow
   document.removeEventListener('keydown', onKeydown)
+  if (previousFocus?.isConnected) previousFocus.focus()
 })
 </script>
 
@@ -72,6 +92,7 @@ onBeforeUnmount(() => {
             </div>
             <button class="close-button" type="button" aria-label="Close modal" @click="$emit('close')"><X :size="18" /></button>
           </header>
+          <div v-if="store.createError" class="form-error" v-bind="contextualErrorA11yProps(preferences.notificationsEnabled)">{{ store.createError }}</div>
           <form novalidate @submit.prevent="submit">
             <div class="field">
               <label for="productName">Product Name</label>
@@ -92,7 +113,7 @@ onBeforeUnmount(() => {
             </div>
             <footer class="modal-footer">
               <button class="secondary-button" type="button" :disabled="submitting" @click="$emit('close')">Cancel</button>
-              <button class="submit-button" type="submit" :disabled="submitting || !valid">{{ submitting ? 'Creating...' : 'Create Order' }}</button>
+              <button class="submit-button" type="submit" :disabled="submitting">{{ submitting ? 'Creating...' : 'Create Order' }}</button>
             </footer>
           </form>
         </section>
@@ -103,12 +124,13 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .modal-overlay { position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(4px); }
-.modal-panel { width:min(520px,100%);border:1px solid #303030;border-radius:12px;background:#111;box-shadow:0 24px 70px rgba(0,0,0,.55);transition:transform 180ms ease; }
+.modal-panel { width:min(520px,100%);border:1px solid var(--glass-border);border-radius:12px;background:rgba(17,17,17,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 70px rgba(0,0,0,.55);transition:transform 180ms ease; }
 .modal-header { min-height:82px;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border); }
 .modal-header p { margin:0 0 5px;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.11em; }
 .modal-header h2 { margin:0;font-size:18px;letter-spacing:-.02em; }
 .close-button { width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-secondary); }
 form { padding:20px; }
+.form-error { margin:14px 20px 0;border:1px solid #4a3030;border-radius:8px;background:#171111;color:#e1b8b8;padding:10px 12px;font-size:11px; }
 .field { display:flex;flex-direction:column;gap:7px; }
 .field label { color:var(--text-secondary);font-size:12px;font-weight:700; }
 .field input { width:100%;height:42px;border:1px solid var(--border);border-radius:8px;background:#0b0b0b;color:var(--text);padding:0 11px;outline:0; }

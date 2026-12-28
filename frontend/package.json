@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test tests/*.test.js",
     "preview": "vite preview"
   },
   "keywords": [],
@@ -14,7 +15,8 @@
     "axios": "^1.23.0",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.1",
-    "vue": "^3.5.48"
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",

@@ -127,17 +127,19 @@ describe("Production Order API", () => {
 
       for (const order of response.body.orders) {
         expect(Object.keys(order).sort()).toEqual(
-          ["id", "productName", "quantity", "status", "dueDate"].sort(),
+          ["id", "productName", "quantity", "status", "dueDate", "createdAt"].sort(),
         );
         expect(order.id).toEqual(expect.any(String));
         expect(order.productName).toEqual(expect.any(String));
         expect(order.quantity).toEqual(expect.any(Number));
         expect(order.status).toEqual(expect.any(String));
         expect(order.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(Number.isNaN(Date.parse(order.createdAt))).toBe(false);
       }
 
-      expect(response.body.orders).toContainEqual({
-        id: fixtureOrderId,
+      expect(
+        response.body.orders.find((order) => order.id === fixtureOrderId),
+      ).toMatchObject({
         productName: fixtureProductName,
         quantity: 25,
         status: "PENDING",
@@ -199,7 +201,7 @@ describe("Production Order API", () => {
         dueDate,
       });
       expect(Object.keys(response.body.order).sort()).toEqual(
-        ["id", "productName", "quantity", "status", "dueDate"].sort(),
+        ["id", "productName", "quantity", "status", "dueDate", "createdAt"].sort(),
       );
     });
 
@@ -275,9 +277,10 @@ describe("Production Order API", () => {
         },
       });
       expect(Object.keys(response.body.order).sort()).toEqual(
-        ["id", "productName", "quantity", "status", "dueDate"].sort(),
+        ["id", "productName", "quantity", "status", "dueDate", "createdAt"].sort(),
       );
       expect(response.body.order.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(response.body.order.createdAt))).toBe(false);
     });
 
     test("rejects an invalid status", async () => {
@@ -289,6 +292,36 @@ describe("Production Order API", () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(await prisma.productionOrder.count()).toBe(countBefore);
+    });
+
+    test("enforces forward-only status transitions", async () => {
+      const { response: createResponse } = await postTestOrder("transition rules");
+      expect(createResponse.status).toBe(201);
+      const orderId = createResponse.body.order.id;
+
+      const started = await request(app)
+        .patch(`/api/orders/${encodeURIComponent(orderId)}`)
+        .send({ status: "IN_PROGRESS" });
+      expect(started.status).toBe(200);
+
+      const reversed = await request(app)
+        .patch(`/api/orders/${encodeURIComponent(orderId)}`)
+        .send({ status: "PENDING" });
+      expect(reversed.status).toBe(409);
+      expect(reversed.body.success).toBe(false);
+      expect(reversed.body.message).toMatch(/cannot transition/i);
+      expect((await prisma.productionOrder.findUnique({ where: { orderId } })).status)
+        .toBe("IN_PROGRESS");
+
+      const completed = await request(app)
+        .patch(`/api/orders/${encodeURIComponent(orderId)}`)
+        .send({ status: "COMPLETED" });
+      expect(completed.status).toBe(200);
+
+      const reopened = await request(app)
+        .patch(`/api/orders/${encodeURIComponent(orderId)}`)
+        .send({ status: "IN_PROGRESS" });
+      expect(reopened.status).toBe(409);
     });
 
     test("returns 404 for a nonexistent order ID", async () => {

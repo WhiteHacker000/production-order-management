@@ -1,59 +1,59 @@
 <script setup>
-import { LayoutDashboard, ClipboardList, Boxes, ChartNoAxesCombined, Settings, X } from 'lucide-vue-next'
+import { ChartNoAxesCombined, ClipboardList, LayoutDashboard, Settings, X } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
 
 defineProps({
   open: Boolean,
   activeSection: { type: String, default: 'overview' },
 })
-const emit = defineEmits(['close', 'navigate'])
+const emit = defineEmits(['close'])
 
 const items = [
-  { label: 'Overview', section: 'overview', icon: LayoutDashboard },
-  { label: 'Production Orders', section: 'orders', icon: ClipboardList },
-  { label: 'Inventory', section: 'inventory', icon: Boxes, placeholder: true },
-  { label: 'Analytics', section: 'analytics', icon: ChartNoAxesCombined, placeholder: true },
+  { label: 'Overview', to: '/overview', icon: LayoutDashboard },
+  { label: 'Production Orders', to: '/orders', icon: ClipboardList },
+  { label: 'Analytics', to: '/analytics', icon: ChartNoAxesCombined },
 ]
 
-function navigate(section) {
-  emit('navigate', section)
+function closeOnMobile() {
   if (window.matchMedia('(max-width: 767px)').matches) emit('close')
 }
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'sidebar--open': open }" aria-label="Primary navigation">
+  <aside class="sidebar" :class="{ 'sidebar--open': open }" aria-label="Primary navigation" @keydown.esc.stop.prevent="emit('close', 'escape')">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><span></span></div>
       <div>
         <strong>SuDu AI</strong>
         <small>Manufacturing</small>
       </div>
-      <button class="sidebar-close" type="button" aria-label="Close navigation" @click="$emit('close')">
+      <button class="sidebar-close" type="button" aria-label="Close navigation" @click="$emit('close', 'button')">
         <X :size="18" />
       </button>
     </div>
 
-    <nav>
+    <nav aria-label="Workspace navigation">
       <p class="nav-label">Workspace</p>
-      <button
+      <RouterLink
         v-for="item in items"
         :key="item.label"
-        type="button"
-        :class="{ active: activeSection === item.section, placeholder: item.placeholder }"
-        :aria-current="activeSection === item.section ? 'page' : undefined"
-        @click="navigate(item.section)"
+        :to="item.to"
+        @click="closeOnMobile"
       >
         <component :is="item.icon" :size="18" stroke-width="1.8" />
         <span>{{ item.label }}</span>
-        <span v-if="activeSection === item.section" class="active-dot" aria-hidden="true"></span>
-      </button>
+        <span class="active-dot" aria-hidden="true"></span>
+      </RouterLink>
     </nav>
 
-    <button class="settings" type="button" @click="navigate('settings')">
-      <Settings :size="18" stroke-width="1.8" />
-      <span>Settings</span>
-      <span v-if="activeSection === 'settings'" class="active-dot" aria-hidden="true"></span>
-    </button>
+    <div class="system-nav">
+      <p class="nav-label">System</p>
+      <RouterLink class="settings" aria-label="Settings" to="/settings" @click="closeOnMobile">
+        <Settings :size="18" stroke-width="1.8" />
+        <span>Settings</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </RouterLink>
+    </div>
   </aside>
 </template>
 
@@ -61,7 +61,8 @@ function navigate(section) {
 .sidebar {
   position: fixed; inset: 0 auto 0 0; z-index: 30;
   width: var(--sidebar-width); display: flex; flex-direction: column;
-  padding: 22px 14px 18px; background: var(--sidebar); border-right: 1px solid var(--border);
+  padding: 22px 14px 18px; background: rgba(8,8,8,.88); border-right: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 12px 0 34px rgba(0,0,0,.18);
 }
 .brand { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
 .brand-mark { width: 34px; height: 34px; border: 1px solid #303030; border-radius: 9px; display:grid; place-items:center; }
@@ -71,19 +72,22 @@ function navigate(section) {
 .sidebar-close { display:none; margin-left:auto; }
 nav { margin-top:26px; }
 .nav-label { margin:0 10px 8px; color:var(--text-muted); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-nav button, .settings {
+nav a, .settings {
   width:100%; height:42px; display:flex; align-items:center; gap:11px;
-  color:var(--text-secondary); text-align:left; border:0; border-radius:8px;
-  background:transparent; padding:0 10px; margin:2px 0; transition:color 180ms ease, background 180ms ease;
+  color:var(--text-secondary); text-align:left; text-decoration:none; border:0; border-radius:8px;
+  background:transparent; padding:0 10px; margin:2px 0; transition:color 180ms ease, background 180ms ease, transform 160ms ease;
 }
-nav button:hover, .settings:hover { color:var(--text); background:#101010; }
-nav button.active, .settings.active { color:var(--text); background:#141414; }
+nav a:hover, .settings:hover { color:var(--text); background:rgba(255,255,255,.045);transform:translateX(2px); }
+nav a.router-link-active, .settings.router-link-active { color:var(--text); background:rgba(44,143,37,.12);box-shadow:inset 2px 0 var(--green); }
+.active-dot { opacity:0; }
+.router-link-active .active-dot { opacity:1; }
 .active-dot { margin-left:auto; width:5px; height:5px; border-radius:50%; background:var(--green-bright); box-shadow:0 0 8px var(--green-glow); }
-.placeholder { opacity:.72; }
-.settings { margin-top:auto; }
+.system-nav { margin-top:auto; }
+.system-nav .nav-label { margin-bottom:8px; }
+.settings { margin-top:0; }
 @media (max-width:767px) {
-  .sidebar { transform:translateX(-100%); transition:transform 180ms ease; box-shadow:12px 0 30px rgba(0,0,0,.5); }
-  .sidebar--open { transform:translateX(0); }
+  .sidebar { visibility:hidden;transform:translateX(-100%);transition:transform 180ms ease,visibility 0s linear 180ms;box-shadow:12px 0 30px rgba(0,0,0,.5); }
+  .sidebar--open { visibility:visible;transform:translateX(0);transition:transform 180ms ease; }
   .sidebar-close { display:grid; width:34px; height:34px; place-items:center; background:transparent; color:var(--text-secondary); border:1px solid var(--border); border-radius:8px; }
 }
 </style>

@@ -11,14 +11,19 @@ const api = axios.create({
 const realOrderService = {
   async getOrders() {
     const { data } = await api.get('/orders')
-    return Array.isArray(data) ? data : data.orders
+    const orders = Array.isArray(data) ? data : data?.orders
+    if (!Array.isArray(orders)) throw new Error('The production orders API returned an invalid response.')
+    return orders
   },
   async createOrder(payload) {
     const { data } = await api.post('/orders', payload)
-    return data
+    const order = data?.order || data
+    if (!order?.id) throw new Error('The production orders API returned an invalid creation response.')
+    return order
   },
   async updateOrderStatus(id, status) {
     const { data } = await api.patch(`/orders/${encodeURIComponent(id)}`, { status })
+    if (!data?.order?.id) throw new Error('The production orders API returned an invalid status response.')
     return data.order
   },
 }

@@ -1,34 +1,23 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import Sidebar from '../components/Sidebar.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
 import OrderStats from '../components/OrderStats.vue'
 import OrderTable from '../components/OrderTable.vue'
 import OrderForm from '../components/OrderForm.vue'
-import ToastNotification from '../components/ToastNotification.vue'
 import { useOrderStore } from '../stores/orderStore.js'
+import { useNotificationStore } from '../stores/notificationStore.js'
 
 const store = useOrderStore()
+const notifications = useNotificationStore()
 const formOpen = ref(false)
 const sidebarOpen = ref(false)
-const toastVisible = ref(false)
-const toastMessage = ref('')
 const activeSection = ref('overview')
-let toastTimeout
 
 onMounted(() => store.fetchOrders())
-onBeforeUnmount(() => clearTimeout(toastTimeout))
 
 function handleCreated() {
   formOpen.value = false
-  showToast('Production order created successfully')
-}
-
-function showToast(message) {
-  toastMessage.value = message
-  toastVisible.value = true
-  clearTimeout(toastTimeout)
-  toastTimeout = setTimeout(() => { toastVisible.value = false }, 3500)
 }
 
 function handleNavigation(section) {
@@ -49,7 +38,7 @@ function handleNavigation(section) {
     analytics: 'Production Analytics — Coming Soon',
     settings: 'Settings — Coming Soon',
   }
-  showToast(messages[section])
+  notifications.notify({ type: 'info', message: messages[section], dedupeKey: `dashboard:info:${section}` })
 }
 </script>
 
@@ -63,7 +52,6 @@ function handleNavigation(section) {
       <OrderTable />
     </main>
     <OrderForm v-if="formOpen" @close="formOpen=false" @created="handleCreated" />
-    <ToastNotification v-if="toastVisible" :message="toastMessage" @close="toastVisible=false" />
   </div>
 </template>
 

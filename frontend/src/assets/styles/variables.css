@@ -4,10 +4,13 @@
   --sidebar: #080808;
   --card: #111111;
   --surface: #181818;
+  --glass-surface: rgba(17, 17, 17, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 16px 44px rgba(0, 0, 0, 0.28);
   --border: #252525;
   --text: #ffffff;
   --text-secondary: #929292;
-  --text-muted: #686868;
+  --text-muted: #858585;
   --green: #2c8f25;
   --green-bright: #39c52f;
   --green-glow: rgba(44, 143, 37, 0.18);

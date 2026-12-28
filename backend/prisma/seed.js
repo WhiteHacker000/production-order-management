@@ -1,12 +1,14 @@
 import { prisma, disconnectDatabase } from "../src/config/database.js";
+import { additionalProductionOrders } from "./data/production-orders.js";
 
-const productionOrders = [
+const originalProductionOrders = [
   {
     orderId: "PO-2026-001",
     productName: "Precision Gear Assembly",
     quantity: 240,
     status: "IN_PROGRESS",
     dueDate: new Date("2026-12-28T00:00:00.000Z"),
+    createdAt: new Date("2026-12-01T00:00:00.000Z"),
   },
   {
     orderId: "PO-2026-002",
@@ -14,6 +16,7 @@ const productionOrders = [
     quantity: 120,
     status: "PENDING",
     dueDate: new Date("2026-12-30T00:00:00.000Z"),
+    createdAt: new Date("2026-12-10T00:00:00.000Z"),
   },
   {
     orderId: "PO-2026-003",
@@ -21,6 +24,7 @@ const productionOrders = [
     quantity: 480,
     status: "COMPLETED",
     dueDate: new Date("2026-12-20T00:00:00.000Z"),
+    createdAt: new Date("2026-12-01T00:00:00.000Z"),
   },
   {
     orderId: "PO-2026-004",
@@ -28,6 +32,7 @@ const productionOrders = [
     quantity: 85,
     status: "PENDING",
     dueDate: new Date("2027-01-05T00:00:00.000Z"),
+    createdAt: new Date("2026-12-15T00:00:00.000Z"),
   },
   {
     orderId: "PO-2026-005",
@@ -35,6 +40,7 @@ const productionOrders = [
     quantity: 160,
     status: "IN_PROGRESS",
     dueDate: new Date("2027-01-08T00:00:00.000Z"),
+    createdAt: new Date("2026-12-14T00:00:00.000Z"),
   },
   {
     orderId: "PO-2026-006",
@@ -42,7 +48,13 @@ const productionOrders = [
     quantity: 320,
     status: "COMPLETED",
     dueDate: new Date("2026-12-18T00:00:00.000Z"),
+    createdAt: new Date("2026-11-30T00:00:00.000Z"),
   },
+];
+
+const productionOrders = [
+  ...originalProductionOrders,
+  ...additionalProductionOrders,
 ];
 
 async function seed() {
@@ -57,6 +69,7 @@ async function seed() {
             quantity: order.quantity,
             status: order.status,
             dueDate: order.dueDate,
+            ...(order.createdAt ? { createdAt: order.createdAt } : {}),
           },
         }),
       ),

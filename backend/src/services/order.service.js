@@ -3,6 +3,11 @@ import { Prisma } from "../generated/prisma/client.ts";
 import { prisma } from "../config/database.js";
 
 const generatedIdAttempts = 3;
+const allowedStatusTransitions = {
+  PENDING: new Set(["IN_PROGRESS"]),
+  IN_PROGRESS: new Set(["COMPLETED"]),
+  COMPLETED: new Set(),
+};
 
 function toApiOrder(order) {
   return {
@@ -11,6 +16,7 @@ function toApiOrder(order) {
     quantity: order.quantity,
     status: order.status,
     dueDate: order.dueDate.toISOString().slice(0, 10),
+    createdAt: order.createdAt.toISOString(),
   };
 }
 
@@ -70,22 +76,29 @@ export async function createOrder({ productName, quantity, dueDate }) {
 }
 
 export async function updateOrderStatus(id, status) {
-  try {
-    const order = await prisma.productionOrder.update({
-      where: { orderId: id },
-      data: { status },
-    });
-    return toApiOrder(order);
-  } catch (error) {
-    if (isPrismaErrorCode(error, "P2025")) {
-      throw createServiceError(`Production order '${id}' was not found.`, 404);
-    }
-    if (isPrismaErrorCode(error, "P2002")) {
-      throw createServiceError(
-        "A production order with the requested identifier already exists.",
-        409,
-      );
-    }
-    throw error;
+  const current = await prisma.productionOrder.findUnique({ where: { orderId: id } });
+  if (!current) throw createServiceError(`Production order '${id}' was not found.`, 404);
+  if (current.status === status) return toApiOrder(current);
+  if (!allowedStatusTransitions[current.status]?.has(status)) {
+    throw createServiceError(
+      `Status cannot transition from '${current.status}' to '${status}'.`,
+      409,
+    );
   }
+
+  const changed = await prisma.productionOrder.updateMany({
+    where: { orderId: id, status: current.status },
+    data: { status },
+  });
+  if (changed.count !== 1) {
+    const latest = await prisma.productionOrder.findUnique({ where: { orderId: id } });
+    if (!latest) throw createServiceError(`Production order '${id}' was not found.`, 404);
+    if (latest.status === status) return toApiOrder(latest);
+    throw createServiceError(
+      `Status cannot transition from '${latest.status}' to '${status}'.`,
+      409,
+    );
+  }
+  const updated = await prisma.productionOrder.findUnique({ where: { orderId: id } });
+  return toApiOrder(updated);
 }
